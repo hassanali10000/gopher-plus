@@ -52,7 +52,8 @@ public class SettingsWindow
     int extras, shown = -1, steady;   // extra buttons seen so far, those with a row now, and how long the same buttons are down
     double natural;                   // height of the page at its normal width
     int recordBit, hover, last, ticks; byte lastModifier; DateTime askEnds, fileTime;
-    readonly List<byte> pressed = new List<byte>();
+    readonly List<byte> pressed = new List<byte>(), down = new List<byte>();   // while recording: keyboard keys since everything was last let go, and those down now
+    int since;                        // the same for the controller's buttons
 
     T F<T>(string name) where T : class { return (T)W.FindName(name); }
     void Text(string name, string en, string ar) { var o = W.FindName(name); if (o is TextBlock) ((TextBlock)o).Text = Lang.T(en, ar); else ((ContentControl)o).Content = Lang.T(en, ar); }
@@ -257,9 +258,10 @@ public class SettingsWindow
         if (asking)
         {
             // A back button may also send the button it was set to copy, so two extra buttons win over the rest.
-            int pair = Pad.Count(b & Pad.Extras) == 2 ? b & Pad.Extras : b;
-            steady = b == last ? steady + 1 : 0;
-            if (Pad.Count(pair) + pressed.Count == 2 && steady >= 7) SaveChord(pair);
+            Func<int, int> pair = x => Pad.Count(x & Pad.Extras) == 2 ? x & Pad.Extras : x; Func<int, bool> two = x => Pad.Count(x) + pressed.Count == 2;
+            steady = b == last ? steady + 1 : 0; since |= b; int tapped = pair(since);
+            if (two(pair(b)) && steady >= 7) SaveChord(pair(b));
+            else if (b == 0 && down.Count == 0) { if (two(tapped)) SaveChord(tapped); since = 0; pressed.Clear(); }   // a quick press counts once both are let go
             else if (DateTime.UtcNow > askEnds) EndAsk();
         }
         last = b;
@@ -270,7 +272,7 @@ public class SettingsWindow
         }
     }
 
-    void Ask(string text, string hint) { F<TextBlock>("AskText").Text = text; F<TextBlock>("AskHint").Text = hint; F<Grid>("Ask").Visibility = Visibility.Visible; pressed.Clear(); }
+    void Ask(string text, string hint) { F<TextBlock>("AskText").Text = text; F<TextBlock>("AskHint").Text = hint; F<Grid>("Ask").Visibility = Visibility.Visible; pressed.Clear(); down.Clear(); since = 0; }
     void EndAsk() { if (asking) Signal.PauseOff.Set(); asking = false; recordBit = 0; F<Grid>("Ask").Visibility = Visibility.Collapsed; Refresh(); }
 
     public void AskChord(bool speed)
@@ -306,15 +308,15 @@ public class SettingsWindow
     public void KeyDown(Key k)
     {
         byte vk = Modifier(k) != 0 ? Modifier(k) : (byte)KeyInterop.VirtualKeyFromKey(k); if (vk < 8) return;
-        if (asking) { if (!askSpeed && !pressed.Contains(vk)) pressed.Add(vk); return; }
+        if (asking) { if (!askSpeed && !down.Contains(vk)) { down.Add(vk); if (!pressed.Contains(vk)) pressed.Add(vk); } return; }
         if (Modifier(k) != 0) { lastModifier = vk; return; }
         var m = Keyboard.Modifiers; string a = "key:";
         if ((m & ModifierKeys.Control) != 0) a += "11+"; if ((m & ModifierKeys.Alt) != 0) a += "12+"; if ((m & ModifierKeys.Shift) != 0) a += "10+"; if ((m & ModifierKeys.Windows) != 0) a += "5B+";
         Recorded(a + vk.ToString("X2"));
     }
-    void KeyUp(Key k)
+    public void KeyUp(Key k)
     {
-        pressed.Remove(Modifier(k) != 0 ? Modifier(k) : (byte)KeyInterop.VirtualKeyFromKey(k));
+        down.Remove(Modifier(k) != 0 ? Modifier(k) : (byte)KeyInterop.VirtualKeyFromKey(k));
         if (recordBit != 0 && Modifier(k) != 0 && Modifier(k) == lastModifier) Recorded("key:" + lastModifier.ToString("X2"));   // Ctrl, Alt or Shift alone
     }
     void Recorded(string action) { int bit = recordBit; Edit(s => s.Map[bit] = action); EndAsk(); }

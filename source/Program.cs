@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Gopher plus")]
 [assembly: AssemblyProduct("Gopher plus")]
-[assembly: AssemblyVersion("3.8.0.0")]
+[assembly: AssemblyVersion("3.9.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 // How the window and the background program talk to each other.

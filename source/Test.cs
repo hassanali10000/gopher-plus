@@ -70,6 +70,11 @@ static class Tests
         w.AskChord(true); Hold(w, Pad.LT | Pad.B); Check(Settings.Load().SpeedChord == (Pad.LT | Pad.B) && Settings.Load().ChordName == "F13 + F14", "speed pair is recorded on its own");
         w.AskChord(false); Hold(w, Pad.LT | Pad.B); Check(Settings.Load().ChordName == "F13 + F14", "one pair cannot have both jobs");
         Hold(w, Pad.Y | Pad.RS | Pad.L5 | Pad.R5, Pad.L4 | Pad.R4 | Pad.L5 | Pad.R5); Check(Settings.Load().ChordName == "L5 + R5", "back buttons are recorded as themselves, even when they also copy others");
+        w.AskChord(false); T(w, Pad.A); T(w, Pad.A | Pad.B); T(w, Pad.B); T(w, 0); Check(Settings.Load().Chord == (Pad.A | Pad.B), "a quick press of two buttons is recorded when they are let go");
+        w.AskChord(false); T(w, Pad.X); T(w, 0); T(w, Pad.Y); T(w, 0); T(w, Pad.X | Pad.Y | Pad.LB); T(w, Pad.X | Pad.Y); T(w, 0); Check(Settings.Load().Chord == (Pad.A | Pad.B), "one button after another, or three together, are not a pair");
+        w.KeyDown(Key.F15); w.KeyUp(Key.F15); T(w, 0); w.KeyDown(Key.F13); w.KeyDown(Key.F14); w.KeyUp(Key.F13); w.KeyUp(Key.F14); T(w, 0); Check(Settings.Load().ChordName == "F13 + F14", "two keyboard keys pressed quickly are recorded, one alone is not");
+        w.AskChord(true); T(w, Pad.X | Pad.Y); T(w, 0); Check(Settings.Load().SpeedChord == (Pad.X | Pad.Y), "a quick press works for the speed pair too");
+        int ex = Pad.L4 | Pad.R4 | Pad.L5 | Pad.R5; w.AskChord(false); T(w, Pad.L5 | Pad.Y, ex); T(w, Pad.L5 | Pad.R5 | Pad.Y | Pad.RS, ex); T(w, 0, ex); Check(Settings.Load().ChordName == "L5 + R5", "quick back buttons are recorded as themselves too");
         var rowL4 = boxOf(w, "L4"); Pump(100); Check(rowL4.IsVisible && !boxOf(w, "Extra 1").IsVisible, "rows appear only for the extra buttons this controller has");
         var box = Find<ComboBox>(w.W).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "A");
         box.SelectedItem = box.Items.Cast<Choice>().Last(); w.KeyDown(Key.F5); Check(Settings.Load().Map[Pad.A] == "key:74" && box.SelectedItem.ToString() == "F5", "custom key recorded and shown");
