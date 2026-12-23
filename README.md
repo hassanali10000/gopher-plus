@@ -31,6 +31,7 @@ Guides: [English](User-Guide.pdf) · [العربية](دليل-الاستعما�
 
 - Needs 64-bit Windows 10 or 11.
 - Windows does not let it control programs that run as administrator, such as Task Manager.
+- Mouse slow on the desktop? Xbox Game Bar has its own controller cursor. Press `Win + G`, open **Settings**, then **Inputs**, and turn off **Gamepad Cursor**.
 - Turn it off before you play a game.
 - While it is on, it uses a keyboard hook to hold back the controller key codes Windows sends to the Start menu. It does not record keys, and it does not use the internet.
 - To remove it, press **Uninstall** in its window.
